@@ -1,0 +1,749 @@
+{
+	"info": {
+		"_postman_id": "803a4def-4154-4bce-9123-0856f27d5c2a",
+		"name": "Emergency Location Service API",
+		"description": "UK-based emergency location service using What3Words API\n\nThis collection tests all 3 core endpoints:\n1. Convert coordinates to 3WA\n2. Convert 3WA to coordinates  \n3. Convert 3WA to different language\n\nPlus health checks and error scenarios.",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+		"_exporter_id": "37823433"
+	},
+	"item": [
+		{
+			"name": "1. Coordinate to 3WA",
+			"item": [
+				{
+					"name": "Valid London Coordinates",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", () => {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Response has 3wa field\", () => {",
+									"    const jsonData = pm.response.json();",
+									"    pm.expect(jsonData).to.have.property('3wa');",
+									"});",
+									"",
+									"pm.test(\"3wa format is correct\", () => {",
+									"    const jsonData = pm.response.json();",
+									"    pm.expect(jsonData['3wa']).to.match(/^[a-z]+\\.[a-z]+\\.[a-z]+$/);",
+									"});",
+									"",
+									"// Store the 3wa for use in other tests",
+									"pm.test(\"Store 3wa for reuse\", () => {",
+									"    const jsonData = pm.response.json();",
+									"    pm.environment.set(\"london_3wa\", jsonData['3wa']);",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {},
+								"requests": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/emergencyapi/coord-to-3wa?lat=51.508341&lng=-0.125499",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"emergencyapi",
+								"coord-to-3wa"
+							],
+							"query": [
+								{
+									"key": "lat",
+									"value": "51.508341",
+									"description": "London latitude"
+								},
+								{
+									"key": "lng",
+									"value": "-0.125499",
+									"description": "London longitude"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Valid Manchester Coordinates",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", () => {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Response has 3wa field\", () => {",
+									"    const jsonData = pm.response.json();",
+									"    pm.expect(jsonData).to.have.property('3wa');",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {},
+								"requests": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/emergencyapi/coord-to-3wa?lat=53.4808&lng=-2.2426",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"emergencyapi",
+								"coord-to-3wa"
+							],
+							"query": [
+								{
+									"key": "lat",
+									"value": "53.4808",
+									"description": "Manchester latitude"
+								},
+								{
+									"key": "lng",
+									"value": "-2.2426",
+									"description": "Manchester longitude"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Invalid - Missing Latitude",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 400\", () => {",
+									"    pm.response.to.have.status(400);",
+									"});",
+									"",
+									"pm.test(\"Error message present\", () => {",
+									"    const jsonData = pm.response.json();",
+									"    pm.expect(jsonData).to.have.property('message');",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {},
+								"requests": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/emergencyapi/coord-to-3wa?lng=-0.125499",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"emergencyapi",
+								"coord-to-3wa"
+							],
+							"query": [
+								{
+									"key": "lng",
+									"value": "-0.125499"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Invalid - Out of Range Latitude",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 400\", () => {",
+									"    pm.response.to.have.status(400);",
+									"});",
+									"",
+									"pm.test(\"Validation error message\", () => {",
+									"    const jsonData = pm.response.json();",
+									"    pm.expect(jsonData.message).to.include('Latitude must be between -90 and 90');",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {},
+								"requests": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/emergencyapi/coord-to-3wa?lat=91&lng=-0.125499",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"emergencyapi",
+								"coord-to-3wa"
+							],
+							"query": [
+								{
+									"key": "lat",
+									"value": "91"
+								},
+								{
+									"key": "lng",
+									"value": "-0.125499"
+								}
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "2. 3WA to Coordinate",
+			"item": [
+				{
+					"name": "Valid UK 3WA",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", () => {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Response has lat and lng\", () => {",
+									"    const jsonData = pm.response.json();",
+									"    pm.expect(jsonData).to.have.property('lat');",
+									"    pm.expect(jsonData).to.have.property('lng');",
+									"});",
+									"",
+									"pm.test(\"Coordinates are within UK bounds\", () => {",
+									"    const jsonData = pm.response.json();",
+									"    pm.expect(jsonData.lat).to.be.greaterThan(49.8);",
+									"    pm.expect(jsonData.lat).to.be.lessThan(60.9);",
+									"    pm.expect(jsonData.lng).to.be.greaterThan(-8.2);",
+									"    pm.expect(jsonData.lng).to.be.lessThan(1.8);",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {},
+								"requests": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/emergencyapi/3wa-to-coord?3wa={{london_3wa}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"emergencyapi",
+								"3wa-to-coord"
+							],
+							"query": [
+								{
+									"key": "3wa",
+									"value": "{{london_3wa}}",
+									"description": "Using 3wa from previous test"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Another Valid UK 3WA",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", () => {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Response has coordinates\", () => {",
+									"    const jsonData = pm.response.json();",
+									"    pm.expect(jsonData).to.have.property('lat');",
+									"    pm.expect(jsonData).to.have.property('lng');",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {},
+								"requests": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/emergencyapi/3wa-to-coord?3wa=filled.count.soap",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"emergencyapi",
+								"3wa-to-coord"
+							],
+							"query": [
+								{
+									"key": "3wa",
+									"value": "filled.count.soap",
+									"description": "Known UK address"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Invalid - Wrong Format",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 400\", () => {",
+									"    pm.response.to.have.status(400);",
+									"});",
+									"",
+									"pm.test(\"Format error message\", () => {",
+									"    const jsonData = pm.response.json();",
+									"    pm.expect(jsonData.message).to.include('3wa must be in format: word.word.word');",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {},
+								"requests": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/emergencyapi/3wa-to-coord?3wa=invalid.format",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"emergencyapi",
+								"3wa-to-coord"
+							],
+							"query": [
+								{
+									"key": "3wa",
+									"value": "invalid.format",
+									"description": "Only 2 words - should fail"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Invalid - Non-existent 3WA with Suggestions",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 400\", () => {",
+									"    pm.response.to.have.status(400);",
+									"});",
+									"",
+									"pm.test(\"Error has message\", () => {",
+									"    const jsonData = pm.response.json();",
+									"    pm.expect(jsonData).to.have.property('message');",
+									"    pm.expect(jsonData.message).to.include('3wa not recognised');",
+									"});",
+									"",
+									"pm.test(\"May have suggestions\", () => {",
+									"    const jsonData = pm.response.json();",
+									"    // Suggestions are optional - depends on What3Words autosuggest",
+									"    if (jsonData.suggestions) {",
+									"        pm.expect(jsonData.suggestions).to.be.an('array');",
+									"        if (jsonData.suggestions.length > 0) {",
+									"            pm.expect(jsonData.suggestions[0]).to.have.property('country');",
+									"            pm.expect(jsonData.suggestions[0]).to.have.property('words');",
+									"        }",
+									"    }",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {},
+								"requests": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/emergencyapi/3wa-to-coord?3wa=filled.count.snap",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"emergencyapi",
+								"3wa-to-coord"
+							],
+							"query": [
+								{
+									"key": "3wa",
+									"value": "filled.count.snap",
+									"description": "Should trigger autosuggest"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Invalid - Empty 3WA",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 400\", () => {",
+									"    pm.response.to.have.status(400);",
+									"});",
+									"",
+									"pm.test(\"Required parameter error\", () => {",
+									"    const jsonData = pm.response.json();",
+									"    pm.expect(jsonData.message).to.include('3wa address is required');",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {},
+								"requests": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/emergencyapi/3wa-to-coord?3wa=",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"emergencyapi",
+								"3wa-to-coord"
+							],
+							"query": [
+								{
+									"key": "3wa",
+									"value": "",
+									"description": "Empty value"
+								}
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "3. Language Conversion",
+			"item": [
+				{
+					"name": "Valid UK 3WA to Welsh",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", () => {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Response has translated 3wa\", () => {",
+									"    const jsonData = pm.response.json();",
+									"    pm.expect(jsonData).to.have.property('3wa');",
+									"});",
+									"",
+									"pm.test(\"Translated 3wa format is correct\", () => {",
+									"    const jsonData = pm.response.json();",
+									"    pm.expect(jsonData['3wa']).to.match(/^[a-z]+\\.[a-z]+\\.[a-z]+$/);",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {},
+								"requests": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/emergencyapi/language-convert?3wa={{london_3wa}}&target_language=cy",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"emergencyapi",
+								"language-convert"
+							],
+							"query": [
+								{
+									"key": "3wa",
+									"value": "{{london_3wa}}",
+									"description": "Using 3wa from previous test"
+								},
+								{
+									"key": "target_language",
+									"value": "cy",
+									"description": "Welsh language code"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Valid UK 3WA to French",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", () => {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Response has translated 3wa\", () => {",
+									"    const jsonData = pm.response.json();",
+									"    pm.expect(jsonData).to.have.property('3wa');",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {},
+								"requests": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/emergencyapi/language-convert?3wa=filled.count.soap&target_language=fr",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"emergencyapi",
+								"language-convert"
+							],
+							"query": [
+								{
+									"key": "3wa",
+									"value": "filled.count.soap"
+								},
+								{
+									"key": "target_language",
+									"value": "fr",
+									"description": "French language code"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Invalid - Wrong 3WA Format",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 400\", () => {",
+									"    pm.response.to.have.status(400);",
+									"});",
+									"",
+									"pm.test(\"Format validation error\", () => {",
+									"    const jsonData = pm.response.json();",
+									"    pm.expect(jsonData.message).to.include('3wa must be in format: word.word.word');",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {},
+								"requests": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/emergencyapi/language-convert?3wa=invalid.format&target_language=cy",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"emergencyapi",
+								"language-convert"
+							],
+							"query": [
+								{
+									"key": "3wa",
+									"value": "invalid.format",
+									"description": "Only 2 words"
+								},
+								{
+									"key": "target_language",
+									"value": "cy"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Invalid - Invalid Language Code",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 400\", () => {",
+									"    pm.response.to.have.status(400);",
+									"});",
+									"",
+									"pm.test(\"Language validation error\", () => {",
+									"    const jsonData = pm.response.json();",
+									"    pm.expect(jsonData.message).to.include('Language code must be 2-3 characters');",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {},
+								"requests": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/emergencyapi/language-convert?3wa={{london_3wa}}&target_language=x",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"emergencyapi",
+								"language-convert"
+							],
+							"query": [
+								{
+									"key": "3wa",
+									"value": "{{london_3wa}}"
+								},
+								{
+									"key": "target_language",
+									"value": "x",
+									"description": "Too short language code"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Invalid - Missing Target Language",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 400\", () => {",
+									"    pm.response.to.have.status(400);",
+									"});",
+									"",
+									"pm.test(\"Missing parameter error\", () => {",
+									"    const jsonData = pm.response.json();",
+									"    pm.expect(jsonData.message).to.include(\"Required parameter 'target_language' is missing\");",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {},
+								"requests": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/emergencyapi/language-convert?3wa={{london_3wa}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"emergencyapi",
+								"language-convert"
+							],
+							"query": [
+								{
+									"key": "3wa",
+									"value": "{{london_3wa}}"
+								}
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		}
+	],
+	"event": [
+		{
+			"listen": "prerequest",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					""
+				]
+			}
+		},
+		{
+			"listen": "test",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					""
+				]
+			}
+		}
+	],
+	"variable": [
+		{
+			"key": "collection_version",
+			"value": "1.0.0"
+		}
+	]
+}
