@@ -3,6 +3,7 @@ package com.w3w.emergency.service.impl;
 import com.w3w.emergency.dto.*;
 import com.w3w.emergency.exception.LocationValidationException;
 import com.w3w.emergency.service.LocationService;
+import com.w3w.emergency.config.GeographyConfig;
 import com.what3words.javawrapper.What3WordsV3;
 import com.what3words.javawrapper.request.Coordinates;
 import com.what3words.javawrapper.response.Autosuggest;
@@ -27,6 +28,7 @@ public class LocationServiceImpl implements LocationService {
     private static final Logger log = LoggerFactory.getLogger(LocationServiceImpl.class);
 
     private final What3WordsV3 what3WordsV3;
+    private final GeographyConfig geographyConfig;
 
     @Override
     @Cacheable(value = "coordinates", key = "#latitude + '_' + #longitude")
@@ -66,32 +68,32 @@ public class LocationServiceImpl implements LocationService {
         // Step 1: Call What3Words API
         ConvertToCoordinates response = what3WordsV3.convertToCoordinates(threeWordAddress).execute();
         
+        // Step 2: Handle API failure with suggestions
         if (!response.isSuccessful()) {
             log.warn("3WA not recognised by What3Words API: {}, error={}", threeWordAddress, response.getError());
-            // Step 2: Get UK suggestions if not found
-            List<SuggestionDto> suggestions = getUKSuggestions(threeWordAddress);
+            List<SuggestionDto> suggestions = getCountrySuggestions(threeWordAddress);
             if (!suggestions.isEmpty()) {
-                log.info("Found {} UK suggestions for unrecognised 3WA: {}", suggestions.size(), threeWordAddress);
+                log.info("Found {} {} suggestions for unrecognised 3WA: {}", suggestions.size(), geographyConfig.getDisplayName(), threeWordAddress);
                 throw new LocationValidationException("3wa not recognised: " + threeWordAddress, suggestions);
             } else {
-                log.warn("No UK suggestions found for unrecognised 3WA: {}", threeWordAddress);
+                log.warn("No {} suggestions found for unrecognised 3WA: {}", geographyConfig.getDisplayName(), threeWordAddress);
                 throw new LocationValidationException("3wa address supplied has invalid format");
             }
         }
 
-        // Step 3: Check UK boundaries
+        // Step 3: Check configured country boundaries
         Double lat = response.getCoordinates().getLat();
         Double lng = response.getCoordinates().getLng();
         
-        if (!isWithinUKBounds(lat, lng)) {
-            log.warn("3WA coordinates outside UK bounds: {} -> {},{}", threeWordAddress, lat, lng);
-            List<SuggestionDto> suggestions = getUKSuggestions(threeWordAddress);
+        if (!geographyConfig.isWithinBounds(lat, lng)) {
+            log.warn("3WA coordinates outside {} bounds: {} -> {},{}", geographyConfig.getDisplayName(), threeWordAddress, lat, lng);
+            List<SuggestionDto> suggestions = getCountrySuggestions(threeWordAddress);
             if (!suggestions.isEmpty()) {
-                log.info("Found {} UK suggestions for out-of-bounds 3WA: {}", suggestions.size(), threeWordAddress);
+                log.info("Found {} {} suggestions for out-of-bounds 3WA: {}", suggestions.size(), geographyConfig.getDisplayName(), threeWordAddress);
                 throw new LocationValidationException("3wa not recognised: " + threeWordAddress, suggestions);
             } else {
-                log.warn("No UK suggestions found for out-of-bounds 3WA: {}", threeWordAddress);
-                throw new LocationValidationException("3wa address is outside UK boundaries");
+                log.warn("No {} suggestions found for out-of-bounds 3WA: {}", geographyConfig.getDisplayName(), threeWordAddress);
+                throw new LocationValidationException("3wa address is outside " + geographyConfig.getDisplayName() + " boundaries");
             }
         }
 
@@ -131,17 +133,12 @@ public class LocationServiceImpl implements LocationService {
     }
 
 
-    private boolean isWithinUKBounds(Double lat, Double lng) {
-        return lat >= 49.8 && lat <= 60.9 && lng >= -8.2 && lng <= 1.8;
-    }
-
-    private List<SuggestionDto> getUKSuggestions(String input) {
-        log.info("Getting UK suggestions for: {}", input);
+    private List<SuggestionDto> getCountrySuggestions(String input) {
+        log.info("Getting {} suggestions for: {}", geographyConfig.getDisplayName(), input);
         
-        // Call autosuggest API for UK
         try {
             Autosuggest response = what3WordsV3.autosuggest(input)
-                .clipToCountry("GB")
+                .clipToCountry(geographyConfig.getCountryCode())
                 .nResults(3)
                 .execute();
             
@@ -156,13 +153,13 @@ public class LocationServiceImpl implements LocationService {
                     ));
                 });
                 
-                log.info("Found {} UK suggestions for input: {}", suggestions.size(), input);
+                log.info("Found {} {} suggestions for input: {}", suggestions.size(), geographyConfig.getDisplayName(), input);
                 return suggestions;
             } else {
                 log.warn("Autosuggest API call unsuccessful for input: {}, error={}", input, response.getError());
             }
         } catch (Exception e) {
-            log.error("Failed to get UK suggestions for '{}': {}", input, e.getMessage());
+            log.error("Failed to get {} suggestions for '{}': {}", geographyConfig.getDisplayName(), input, e.getMessage());
             throw new LocationValidationException("Unable to provide location suggestions due to service unavailability", e);
         }
         

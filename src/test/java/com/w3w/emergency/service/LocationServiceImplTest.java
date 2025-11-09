@@ -4,6 +4,7 @@ import com.w3w.emergency.dto.CoordinateResponse;
 import com.w3w.emergency.dto.ThreeWordAddressResponse;
 import com.w3w.emergency.exception.LocationValidationException;
 import com.w3w.emergency.service.impl.LocationServiceImpl;
+import com.w3w.emergency.config.GeographyConfig;
 import com.what3words.javawrapper.What3WordsV3;
 import com.what3words.javawrapper.request.Coordinates;
 import com.what3words.javawrapper.request.ConvertTo3WARequest;
@@ -32,6 +33,9 @@ class LocationServiceImplTest {
 
     @Mock
     private What3WordsV3 what3WordsV3;
+
+    @Mock
+    private GeographyConfig geographyConfig;
 
     @InjectMocks
     private LocationServiceImpl locationService;
@@ -108,6 +112,9 @@ class LocationServiceImplTest {
         ConvertToCoordinatesRequest.Builder mockBuilder = mock(ConvertToCoordinatesRequest.Builder.class);
         when(mockBuilder.execute()).thenReturn(mockResponse);
         when(what3WordsV3.convertToCoordinates(threeWordAddress)).thenReturn(mockBuilder);
+        
+        // Mock geoportal config for boundary checking (UK coordinates are within bounds)
+        when(geographyConfig.isWithinBounds(51.508341, -0.125499)).thenReturn(true);
         
         // when
         CoordinateResponse result = locationService.convert3WAToCoordinate(threeWordAddress);
@@ -187,7 +194,7 @@ class LocationServiceImplTest {
         // when & then
         assertThatThrownBy(() -> locationService.convert3WAToCoordinate(threeWordAddress))
             .isInstanceOf(LocationValidationException.class)
-            .hasMessage("3wa address is outside UK boundaries");
+            .hasMessage("3wa address is outside United Kingdom boundaries");
             
         verify(what3WordsV3).convertToCoordinates(threeWordAddress);
         verify(what3WordsV3).autosuggest(threeWordAddress);
@@ -206,7 +213,11 @@ class LocationServiceImplTest {
         when(mockBuilder.execute()).thenReturn(mockResponse);
         when(what3WordsV3.convertToCoordinates(threeWordAddress)).thenReturn(mockBuilder);
         
-        // Mock autosuggest to return UK suggestions
+        // Mock geoportal config for country suggestions
+        when(geographyConfig.getDisplayName()).thenReturn("United Kingdom");
+        when(geographyConfig.getCountryCode()).thenReturn("GB");
+        
+        // Mock autosuggest to return country suggestions
         Suggestion mockSuggestion = mock(Suggestion.class);
         when(mockSuggestion.getCountry()).thenReturn("GB");
         when(mockSuggestion.getNearestPlace()).thenReturn("London");
@@ -257,7 +268,12 @@ class LocationServiceImplTest {
         when(mockBuilder.execute()).thenReturn(mockResponse);
         when(what3WordsV3.convertToCoordinates(threeWordAddress)).thenReturn(mockBuilder);
         
-        // Mock autosuggest to return UK suggestions
+        // Mock geoportal config for boundary checking (US coordinates are outside bounds)
+        when(geographyConfig.isWithinBounds(40.7128, -74.0060)).thenReturn(false);
+        when(geographyConfig.getDisplayName()).thenReturn("United Kingdom");
+        when(geographyConfig.getCountryCode()).thenReturn("GB");
+        
+        // Mock autosuggest to return country suggestions
         Suggestion mockSuggestion = mock(Suggestion.class);
         when(mockSuggestion.getCountry()).thenReturn("GB");
         when(mockSuggestion.getNearestPlace()).thenReturn("Manchester");
@@ -310,6 +326,9 @@ class LocationServiceImplTest {
         when(coordinateBuilder.execute()).thenReturn(coordinateResponse);
         when(what3WordsV3.convertToCoordinates(threeWordAddress)).thenReturn(coordinateBuilder);
         
+        // Mock geoportal config for boundary checking (coordinates are within bounds)
+        when(geographyConfig.isWithinBounds(51.508341, -0.125499)).thenReturn(true);
+        
         // Step 2: Mock the language conversion
         ConvertTo3WA languageResponse = mock(ConvertTo3WA.class);
         when(languageResponse.isSuccessful()).thenReturn(true);
@@ -355,6 +374,9 @@ class LocationServiceImplTest {
         when(coordinateBuilder.execute()).thenReturn(coordinateResponse);
         when(what3WordsV3.convertToCoordinates(threeWordAddress)).thenReturn(coordinateBuilder);
         
+        // Mock geoportal config for boundary checking (coordinates are within bounds)
+        when(geographyConfig.isWithinBounds(51.508341, -0.125499)).thenReturn(true);
+        
         // Step 2: Mock failed language conversion
         ConvertTo3WA languageResponse = mock(ConvertTo3WA.class);
         when(languageResponse.isSuccessful()).thenReturn(false);
@@ -394,7 +416,12 @@ class LocationServiceImplTest {
         when(coordinateBuilder.execute()).thenReturn(coordinateResponse);
         when(what3WordsV3.convertToCoordinates(invalidThreeWordAddress)).thenReturn(coordinateBuilder);
         
-        // Mock autosuggest to return empty suggestions (no UK suggestions)
+        // Mock geoportal config for boundary checking (US coordinates are outside bounds)
+        when(geographyConfig.isWithinBounds(40.7128, -74.0060)).thenReturn(false);
+        when(geographyConfig.getDisplayName()).thenReturn("United Kingdom");
+        when(geographyConfig.getCountryCode()).thenReturn("GB");
+        
+        // Mock autosuggest to return empty suggestions (no country suggestions)
         Autosuggest mockAutosuggest = mock(Autosuggest.class);
         when(mockAutosuggest.isSuccessful()).thenReturn(true);
         when(mockAutosuggest.getSuggestions()).thenReturn(null);
