@@ -1,82 +1,70 @@
-# Emergency Location Service API
+# Claude Automation Test Repo
 
-A Spring Boot service that provides emergency location functionality using the What3Words API, specifically designed for emergency services.
+A test repository for Claude Code automation workflow
 
-## Configuration
+## Description
 
-### Environment Variables
+This repository serves as a testing ground for Claude Code automation workflows and processes. It provides a controlled environment to verify automated development tasks, code generation, and integration workflows.
 
-Before running the application, set your What3Words API key as an environment variable:
+## Getting Started
 
-```
-what3words.api.key=9RWUTTE3
-```
+### Prerequisites
 
-### Redis Setup
+- Java 17 or higher
+- Gradle 8.x
+- Docker (for Redis cache)
 
-Use Docker Compose to set up a Redis instance for caching:
-```
-version: '3.8'
-services:
-  redis:
-    image: redis:7-alpine
-    container_name: redis
-    ports:
-      - "6379:6379"
-    command: redis-server --bind 0.0.0.0 --appendonly yes --maxmemory-policy allkeys-lru
-    volumes:
-      - redis-data:/data
-    networks:
-      - app-network
-    healthcheck:
-      test: ["CMD", "redis-cli", "-p", "6379", "ping"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
+### Installation
 
-volumes:
-  redis-data:
-    driver: local
-```
+1. Clone the repository:
+   ```bash
+   git clone <repository-url>
+   cd emergency-location-service
+   ```
 
-### API Testing with Postman
+2. Set up environment variables:
+   ```bash
+   export WHAT3WORDS_API_KEY=your_api_key_here
+   ```
 
-The project includes two Postman files for API testing:
+3. Start Redis cache (optional):
+   ```bash
+   docker run -d --name redis -p 6379:6379 redis:7-alpine
+   ```
 
-1. **`Emergency Location Service API.postman_collection.json`** - API endpoint collection
-2. **`Emergency Location Service Environment.postman_environment.json`** - Environment variables
+4. Build and run the application:
+   ```bash
+   ./gradlew bootRun
+   ```
 
-**To use:**
-1. Import both files into Postman
-2. Select the "Emergency Location Service Environment"
-3. Run the collection tests
+### Configuration
 
-### Cache Configuration
-- **Coordinates Cache:** Caches coordinate-to-3WA conversions
-- **Addresses Cache:** Caches 3WA-to-coordinate conversions  
-- **Languages Cache:** Caches language conversions
-- **TTL:** 15 minutes (900,000ms)
+The application can be configured through the following environment variables:
 
-## Architecture
+- `WHAT3WORDS_API_KEY`: Your What3Words API key
+- `REDIS_HOST`: Redis host (default: localhost)
+- `REDIS_PORT`: Redis port (default: 6379)
 
-```
-┌─────────────────┐    ┌─────────────────┐    ┌─────────────────┐
-│   Controller    │───▶│    Service      │───▶│  What3Words API │
-│                 │    │                 │    │                 │
-└─────────────────┘    └─────────────────┘    └─────────────────┘
-         │                       │                       
-         ▼                       ▼                       
-┌─────────────────┐    ┌─────────────────┐              
-│   Validation    │    │   Redis Cache   │              
-│                 │    │                 │              
-└─────────────────┘    └─────────────────┘              
-```
+## License
 
-## 📊 API Endpoints
+MIT License
 
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| `GET` | `/emergencyapi/coord-to-3wa` | Convert coordinates to 3WA |
-| `GET` | `/emergencyapi/3wa-to-coord` | Convert 3WA to coordinates |
-| `GET` | `/emergencyapi/language-convert` | Convert 3WA language |
+Copyright (c) 2024 Claude Automation Test Repo
 
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
